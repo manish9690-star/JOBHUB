@@ -1,12 +1,54 @@
-import React, { useState } from 'react'
+import React, { useContext, useEffect, useState } from 'react'
 import Navbar from '../components/Navbar'
 import { assets, jobsApplied } from '../assets/assets'
 import moment from 'moment'
 import Footer from '../components/Footer'
+import { AppContext } from '../context/AppContext'
+import { useUser } from '@clerk/clerk-react'
+import { useAuth } from '@clerk/clerk-react'
+import { toast } from 'react-toastify'
+import axios from 'axios'
+
 
 const Applications = () => {
+
+  const {user} =useUser()
+  const {getToken}=useAuth()
   const [isEdit, setIsEdit] = useState(false)
   const [resume, setResume] = useState(null)
+
+  const{backendUrl,userData,userApplications,fetchUserData,fetchUserApplications}=useContext(AppContext)
+
+  const updateResume=async()=>{
+    try {
+      const formData=new FormData()
+        formData.append('resume',resume)
+
+        const token =await getToken()
+
+      const {data}=await axios.post(backendUrl+'/api/users/update-resume',
+        formData,
+        {headers:{Authorization:`Bearer ${token}`}}
+      )
+      if(data.success){
+        toast.success(data.message)
+        await fetchUserData()
+      }else{
+        toast.error(data.message)
+      }
+    } catch (error) {
+      toast.error(error.message)
+      
+    }
+    setIsEdit(false)
+    setResume(null)
+  }
+
+  useEffect(()=>{
+    if(user){
+      fetchUserApplications()
+    }
+  },[user])
 
   return (
     <>
@@ -18,14 +60,14 @@ const Applications = () => {
         <div className="card shadow-sm mb-4" style={{ maxWidth: "400px" }}>
           <div className="card-body">
             {
-              isEdit ? (
+              isEdit || userData&&userData.resume==="" ? (
                 <div className="d-flex flex-column gap-3">
                   <label
                     htmlFor="resumeUpload"
                     className="btn btn-outline-primary d-flex align-items-center gap-2"
                   >
                     <img src={assets.profile_upload_icon} alt="upload" width="20" />
-                    <span>{resume ? resume.name : "Select Resume (PDF)"}</span>
+                    <span>{resume ? resume.name:"select resume"}</span>
                   </label>
 
                   <input
@@ -38,29 +80,38 @@ const Applications = () => {
 
                   <button
                     className="btn btn-success"
-                    onClick={() => setIsEdit(false)}
+                    onClick={updateResume}
                   >
                     Save
                   </button>
                 </div>
               ) : (
                 <div className="d-flex justify-content-between align-items-center">
-                  {
-                    resume ?
-                      <a href="#" className="fw-semibold text-decoration-none">{resume.name}</a>
-                      :
-                      <span className="text-muted">No Resume Uploaded</span>
-                  }
+                  
+                  {userData?.resume ? (
+                    <a
+                      href={userData.resume}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn btn-info text-white"
+                    >
+                      View Resume
+                    </a>
+                  ) : (
+                    <span className="text-muted"> Resume </span>
+                  )}
+                  
                   <button
                     className="btn btn-primary ms-3"
                     onClick={() => setIsEdit(true)}
                   >
-                    {resume ? "Edit" : "Upload"}
+                    {userData?.resume? "Edit":"Upload"}
                   </button>
                 </div>
               )
             }
           </div>
+          
         </div>
 
         {/* Jobs Applied Section - Below */}
@@ -77,14 +128,14 @@ const Applications = () => {
               </tr>
             </thead>
             <tbody>
-              {jobsApplied.map((job, index) => (
+              {userApplications.map((job, index) => (
                 <tr key={index}>
                   <td className="d-flex align-items-center gap-2">
-                    <img src={job.logo} alt={job.company} width="24" height="24" />
-                    {job.company}
+                    <img src={job.companyId.image} alt={job.company} width="24" height="24" />
+                    {job.companyId.name}
                   </td>
-                  <td>{job.title}</td>
-                  <td>{job.location}</td>
+                  <td>{job.jobId.title}</td>
+                  <td>{job.jobId.location}</td>
                   <td>{moment(job.date).format("ll")}</td>
                   <td>
                     {job.status === "Pending" && (

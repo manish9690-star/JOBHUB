@@ -1,9 +1,61 @@
 import React from "react";
 import { assets, viewApplicationsPageData } from "../assets/assets";
 import "bootstrap/dist/css/bootstrap.min.css";
-
+import { AppContext } from "../context/AppContext";
+import { useEffect } from "react";
+import Loading from "../components/Loading";
+import { useContext } from "react";
+import { useState } from "react";
+import { toast } from "react-toastify";
+import axios from "axios";
 const ViewApplications = () => {
-  return (
+
+  const {backendUrl,companyToken}=useContext(AppContext)
+
+  const [applicants,setApplicants]=useState(false)
+
+const fetchCompanyJobApplications=async()=>{
+  try {
+    const {data}=await axios.get(backendUrl+'/api/company/applicants',
+      {headers:{token:companyToken}}
+    )
+
+    if(data.success){
+      setApplicants(data.applications.reverse())
+    }else{
+      toast.error(data.message)
+    }
+  } catch (error) {
+    toast.error(error.message)
+  }
+}
+
+
+const changeJobApplicationStatus=async(id,status)=>{
+  try {
+    const{data}=await axios.post(backendUrl+'/api/company/change-status',
+      {id,status},
+      {headers:{token:companyToken}}
+    )
+    if(data.success){
+      fetchCompanyJobApplications()
+    }else{
+      toast.error(data.message)
+    }
+  } catch (error) {
+    toast.error(error.message)
+  }
+}
+useEffect(()=>{
+if(companyToken){
+  fetchCompanyJobApplications()
+}
+},[companyToken])
+
+
+  return applicants?applicants.length===0?(<div>
+    <p>No Appliaction Avalaible</p>
+  </div>):(
     <div className="p-3">
       <div className="card shadow-sm">
         <div className="card-body">
@@ -21,30 +73,30 @@ const ViewApplications = () => {
                 </tr>
               </thead>
               <tbody>
-                {viewApplicationsPageData.map((applicant, index) => (
+                {applicants.filter(item=>item.jobId&&item.userId).map((applicant, index) => (
                   <tr key={index}>
                     <td>{index + 1}</td>
                     <td>
                       <div className="d-flex align-items-center">
                         <img
-                          src={applicant.imgSrc}
+                          src={applicant.userId.image}
                           alt="profile"
                           className="rounded-circle me-2"
                           style={{ width: "35px", height: "35px", objectFit: "cover" }}
                         />
-                        <span>{applicant.name}</span>
+                        <span>{applicant.userId.name}</span>
                       </div>
                     </td>
-                    <td>{applicant.jobTitle}</td>
-                    <td>{applicant.location}</td>
+                    <td>{applicant.jobId.title}</td>
+                    <td>{applicant.jobId.location}</td>
                     <td>
                       <a
-                        href={applicant.resumeLink || "#"}
+                        href={applicant.userId.resume}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="text-decoration-none"
                       >
-                        Resume{" "}
+                        Resume
                         <img
                           src={assets.resume_download_icon}
                           alt="download"
@@ -53,7 +105,8 @@ const ViewApplications = () => {
                       </a>
                     </td>
                     <td>
-                      <div className="dropdown">
+                      {applicant.status==="Pending"
+                      ? <div className="dropdown">
                         <button
                           className="btn btn-light btn-sm border dropdown-toggle"
                           type="button"
@@ -64,17 +117,20 @@ const ViewApplications = () => {
                         </button>
                         <ul className="dropdown-menu">
                           <li>
-                            <button className="dropdown-item text-success">
+                            <button onClick={()=>changeJobApplicationStatus(applicant._id,'Accepted')} className="dropdown-item text-success">
                               ✅ Accept
                             </button>
                           </li>
                           <li>
-                            <button className="dropdown-item text-danger">
+                            <button onClick={()=>changeJobApplicationStatus(applicant._id,'Rejected')}  className="dropdown-item text-danger">
                               ❌ Reject
                             </button>
                           </li>
                         </ul>
-                      </div>
+                      </div>:<div>{applicant.status}</div>
+                      }
+                     
+                     
                     </td>
                   </tr>
                 ))}
@@ -84,7 +140,7 @@ const ViewApplications = () => {
         </div>
       </div>
     </div>
-  );
-};
+  ) : <Loading />
+}
 
 export default ViewApplications;

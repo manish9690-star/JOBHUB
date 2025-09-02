@@ -1,41 +1,66 @@
-import React from "react";
+import React, { useContext } from "react";
 import { assets } from "../assets/assets";
 import { Outlet, useNavigate, NavLink } from "react-router-dom";
+import { AppContext } from "../context/AppContext";
+import { useEffect } from "react";
 
 const Dashboard = () => {
   const navigate = useNavigate();
+  const { companyData,setCompanyData,setCompanyToken } = useContext(AppContext);
+const logout =()=>{
+  setCompanyToken(null)
+  localStorage.removeItem('companyToken')
+  setCompanyData(null)
+  navigate('/')
+}
 
+useEffect(()=>{
+  if(companyData){
+    navigate('/dashboard/manage-jobs')
+  }
+},[companyData])
   return (
     <div className="d-flex flex-column vh-100">
       {/* Top Navbar */}
       <nav className="navbar navbar-light bg-white border-bottom px-4">
         <div className="container-fluid d-flex justify-content-between align-items-center">
+          {/* Left Side Logo */}
           <div className="d-flex align-items-center">
-            <img onClick={e=>navigate("/")}  src={assets.logo} alt="Logo" style={{ height: "35px" }} />
-        
+            <img
+              onClick={() => navigate("/")}
+              src={assets.logo}
+              alt="Logo"
+              style={{ height: "35px", cursor: "pointer" }}
+            />
           </div>
-          <div>
-            <span className="fw-semibold">Welcome, GreatStack</span>
-            <div className="dropdown d-inline ms-3">
-              <img
-                src={assets.company_icon}
-                alt="Company"
-                className="rounded-circle border"
-                style={{ height: "35px", cursor: "pointer" }}
-                data-bs-toggle="dropdown"
-              />
-              <ul className="dropdown-menu dropdown-menu-end">
-                <li>
-                  <button
-                    className="dropdown-item"
-                    onClick={() => navigate("/")}
-                  >
-                    Logout
-                  </button>
-                </li>
-              </ul>
+
+          {/* Right Side Welcome + Profile */}
+          {companyData && (
+            <div className="d-flex align-items-center">
+              <span className="fw-semibold me-2">
+                Welcome, {companyData.name}
+              </span>
+              <div className="dropdown">
+                <img
+                  src={companyData.image}
+                  alt="Company"
+                  className="rounded-circle border"
+                  style={{ height: "35px", cursor: "pointer" }}
+                  data-bs-toggle="dropdown"
+                />
+                <ul className="dropdown-menu dropdown-menu-end">
+                  <li>
+                    <button 
+                      className="dropdown-item"
+                      onClick={logout}
+                    >
+                      Logout
+                    </button>
+                  </li>
+                </ul>
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </nav>
 
@@ -49,7 +74,9 @@ const Dashboard = () => {
                 to="/dashboard/add-job"
                 className={({ isActive }) =>
                   "nav-link d-flex align-items-center gap-2 px-3 py-2 rounded " +
-                  (isActive ? "active fw-semibold text-white bg-primary" : "text-dark hover-link")
+                  (isActive
+                    ? "active fw-semibold text-white bg-primary"
+                    : "text-dark hover-link")
                 }
               >
                 <img src={assets.add_icon} alt="" style={{ height: "20px" }} />
@@ -58,10 +85,12 @@ const Dashboard = () => {
             </li>
             <li className="nav-item">
               <NavLink
-                to="/dashboard/manage-job"
+                to="/dashboard/manage-jobs"
                 className={({ isActive }) =>
                   "nav-link d-flex align-items-center gap-2 px-3 py-2 rounded " +
-                  (isActive ? "active fw-semibold text-white bg-primary" : "text-dark hover-link")
+                  (isActive
+                    ? "active fw-semibold text-white bg-primary"
+                    : "text-dark hover-link")
                 }
               >
                 <img src={assets.home_icon} alt="" style={{ height: "20px" }} />
@@ -73,7 +102,9 @@ const Dashboard = () => {
                 to="/dashboard/view-applications"
                 className={({ isActive }) =>
                   "nav-link d-flex align-items-center gap-2 px-3 py-2 rounded " +
-                  (isActive ? "active fw-semibold text-white bg-primary" : "text-dark hover-link")
+                  (isActive
+                    ? "active fw-semibold text-white bg-primary"
+                    : "text-dark hover-link")
                 }
               >
                 <img

@@ -3,6 +3,12 @@ import React, { useEffect, useRef, useState } from "react";
 import { JobCategories, JobLocations } from "../assets/assets";
 import Quill from "quill";
 import "quill/dist/quill.snow.css"; // Quill CSS import
+import { useContext } from "react";
+import App from "../App";
+import { AppContext } from "../context/AppContext";
+import { toast } from "react-toastify";
+import axios from "axios";
+
 
 const AddJob = () => {
   const [title, setTitle] = useState("");
@@ -14,6 +20,30 @@ const AddJob = () => {
 
   const editorRef = useRef(null);
   const quillRef = useRef(null);
+  const{backendUrl,companyToken}=useContext(AppContext)
+
+  const onSubmitHandler=async(e)=>{
+e.preventDefault()
+try {
+  const description =quillRef.current.root.innerHTML
+  const{data}=await axios.post(backendUrl+'/api/company/post-job',
+    {title,description,location,salary,category,level},
+    {headers:{token:companyToken}}
+  )
+  if(data.success){
+    toast.success(data.message)
+    setTitle('')
+    setTitle('')
+    quillRef.current.root.innerHTML=""
+  }
+  else{
+    toast.error(data.message)
+  }
+} catch (error) {
+  toast.error(error.message)
+  
+}
+  }
 
   useEffect(() => {
     if (!quillRef.current && editorRef.current) {
@@ -50,7 +80,7 @@ const AddJob = () => {
   };
 
   return (
-    <form className="row g-3" onSubmit={handleSubmit}>
+    <form className="row g-3" onSubmit={onSubmitHandler}>
       {/* Job Title */}
       <div className="col-12">
         <label className="form-label fw-semibold">Job Title</label>

@@ -4,7 +4,12 @@ import "dotenv/config";
 import connectDB from './config/db.js';
 import './config/instrument.js';
 import * as Sentry from "@sentry/node";
-import { clerkWebhook } from './controller/webhooks.js';
+import { clerkWebhook } from './controllers/webhooks.js';
+import companyRoutes from './routes/companyRoutes.js';
+import connectCloudinary from "./config/cloudinary.js"
+import jobRoutes from "./routes/jobRoutes.js"
+import userRoutes from './routes/userRoutes.js'
+import {clerkMiddleware}from '@clerk/express'
 
 //initialize Express
 const app = express();
@@ -12,10 +17,13 @@ const app = express();
 
 //connection to darabase
 await connectDB()
+
+await connectCloudinary()
 //
 //middlewares
 app.use(cors());
 app.use(express.json());
+app.use(clerkMiddleware())
 
 
 //routes
@@ -27,6 +35,12 @@ app.get('/', (req, res) => {
  });
 
  app.post('/webhook', clerkWebhook);
+
+ app.use('/api/company',companyRoutes);
+
+ app.use("/api/jobs",jobRoutes)
+
+ app.use("/api/users",userRoutes)
 //PORT
 const PORT = process.env.PORT || 5000;
 

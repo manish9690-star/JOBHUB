@@ -14,13 +14,13 @@ const navigate=useNavigate();
         {/* Company Icon */}
         <div className="d-flex align-items-center mb-3">
           <img
-            src={assets.company_icon}
+            src={job.companyId.image}
             alt="company"
             width="40"
             height="40"
             className="me-2"
           />
-          <h5 className="card-title mb-0">{job?.title || "Job Title"}</h5>
+          <h5 className="card-title mb-0">{job.title}</h5>
         </div>
 
        {/* Location & Level */}
